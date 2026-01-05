@@ -216,13 +216,15 @@ async function startServer() {
     await initializeDatabase();
     logger.info('Datenbank erfolgreich initialisiert');
 
-    httpServer.listen(PORT, () => {
+    // Listen on all network interfaces (0.0.0.0) to allow network access
+    httpServer.listen(PORT, '0.0.0.0', () => {
       logger.info(`🚀 Server läuft auf Port ${PORT}`);
       logger.info(`📱 Frontend-URL: ${process.env.FRONTEND_URL}`);
       logger.info(`🌍 Environment: ${process.env.NODE_ENV}`);
       logger.info(`🔐 JWT-Auth: ${process.env.JWT_SECRET ? '✓' : '✗'}`);
       logger.info(`🤖 OpenAI: ${process.env.OPENAI_API_KEY ? '✓ (aktiv)' : '✗ (Mock-Modus)'}`);
       logger.info(`💳 Stripe: ${process.env.STRIPE_SECRET_KEY ? '✓' : '✗'}`);
+      logger.info(`🌐 Network: http://192.168.178.77:${PORT}`);
     });
   } catch (error) {
     logger.error('Fehler beim Server-Start:', error);
