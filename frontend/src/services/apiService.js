@@ -7,13 +7,23 @@ import { showError } from './toastService';
 import { withRetry } from '../utils/retryHelper';
 
 // API Base URL - Environment-abhängig
-// Development: Vite proxy (/api)
+// Development: Vite proxy (/api) ODER direkte Backend-URL für Network-Access
 // Production: Direkte Backend-URL
+
+// Prüfe, ob wir über Network-IP zugreifen (z.B. 192.168.x.x)
+const isNetworkAccess = window.location.hostname !== 'localhost' && 
+                        window.location.hostname !== '127.0.0.1' &&
+                        !window.location.hostname.includes('vercel.app');
+
 const API_BASE_URL = import.meta.env.VITE_API_URL 
   ? `${import.meta.env.VITE_API_URL}/api`
   : import.meta.env.PROD
     ? 'https://aura-presence-backend.onrender.com/api'  // Render.com Production
-    : '/api';  // Development (Vite Proxy)
+    : isNetworkAccess
+      ? 'http://192.168.178.77:3000/api'  // Network Access (Mobile Testing)
+      : '/api';  // Development (Vite Proxy via localhost)
+
+console.log('🌐 API Base URL:', API_BASE_URL, '| Network Access:', isNetworkAccess);
 
 // Axios Instance erstellen
 const apiClient = axios.create({
