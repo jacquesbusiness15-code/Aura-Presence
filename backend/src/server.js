@@ -52,9 +52,11 @@ const io = new Server(httpServer, {
   cors: {
     origin: [
       'http://localhost:5173',
+      'http://localhost:5174', // Alternative port
       'http://localhost:3000',
       'https://aura-presence-analyser.vercel.app',
-      /^https:\/\/aura-presence.*\.vercel\.app$/
+      /^https:\/\/aura-presence.*\.vercel\.app$/,
+      /^http:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}):\d+$/ // Local network
     ],
     methods: ['GET', 'POST'],
     credentials: true,
@@ -93,7 +95,15 @@ app.use(cors({
       return allowed === origin;
     });
     
-    if (isAllowed || origin.startsWith('http://localhost:')) {
+    // Allow localhost on any port
+    if (isAllowed || origin.startsWith('http://localhost:') || origin.startsWith('https://localhost:')) {
+      return callback(null, true);
+    }
+    
+    // Allow local network IPs (192.168.x.x, 10.x.x.x, 172.16-31.x.x) for development
+    const localNetworkRegex = /^http:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}):\d+$/;
+    if (localNetworkRegex.test(origin)) {
+      logger.info(`CORS: Local network origin ${origin} allowed (dev mode).`);
       return callback(null, true);
     }
     
