@@ -17,8 +17,37 @@ function SessionPrepare({ user }) {
 
   // Check camera and microphone permissions
   useEffect(() => {
+    enumerateDevices(); // Zuerst alle Geräte auflisten
     checkDevices();
   }, []);
+
+  // Enumerate all available media devices
+  const enumerateDevices = async () => {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoDevices = devices.filter(d => d.kind === 'videoinput');
+      const audioDevices = devices.filter(d => d.kind === 'audioinput');
+      
+      console.log('📹 Verfügbare Video-Geräte:', videoDevices.length);
+      videoDevices.forEach((device, i) => {
+        console.log(`  ${i + 1}. ${device.label || `Kamera ${i + 1}`} (${device.deviceId})`);
+      });
+      
+      console.log('🎙️ Verfügbare Audio-Geräte:', audioDevices.length);
+      audioDevices.forEach((device, i) => {
+        console.log(`  ${i + 1}. ${device.label || `Mikrofon ${i + 1}`} (${device.deviceId})`);
+      });
+
+      if (audioDevices.length === 0) {
+        console.warn('⚠️ KEIN MIKROFON GEFUNDEN!');
+        console.warn('   → Prüfe Windows Soundeinstellungen');
+        console.warn('   → Prüfe Windows Datenschutz → Mikrofon');
+        console.warn('   → Eventuell externes Mikrofon/Headset anschließen');
+      }
+    } catch (error) {
+      console.error('❌ Device Enumeration fehler:', error);
+    }
+  };
 
   const checkDevices = async () => {
     // Multi-Step Fallback: Verschiedene Constraint-Level ausprobieren

@@ -161,12 +161,13 @@ router.post('/save',
         duration: summary.stats?.duration || 0,
         totalFrames: summary.stats?.totalFrames || 0,
         averageConfidence: summary.scores?.overall / 100 || 0,
-        metadata: JSON.stringify({
-          scores: summary.scores,
-          stats: summary.stats,
-          insights: summary.insights
-        })
+        scores: summary.scores,
+        stats: summary.stats,
+        insights: summary.insights,
+        voiceAnalysis: summary.voiceAnalysis || null
       });
+
+      logger.info(`✅ Session ${session.id} erfolgreich gespeichert`);
 
       // Optional: Generiere detailliertes AI-Feedback mit OpenAI
       let aiFeedback = null;
@@ -186,41 +187,38 @@ router.post('/save',
 
           aiFeedback = await generateInterpretation(aiContext);
           
-          // Speichere AI-Feedback in Session
-          await updateSession(session.id, {
-            metadata: JSON.stringify({
-              ...JSON.parse(session.metadata || '{}'),
+          // Speichere AI-Feedback in Session (optional, kein Fehler wenn fehlschlägt)
+          try {
+            await updateSession(session.id, {
               aiFeedback
-            })
-          });
+            });
+          } catch (updateError) {
+            logger.warn('AI-Feedback konnte nicht gespeichert werden:', updateError.message);
+          }
         } catch (aiError) {
-          logger.error('Fehler bei AI-Feedback-Generierung:', aiError);
-          // Fortfahren ohne AI-Feedback
+          logger.warn('AI-Feedback-Generierung fehlgeschlagen:', aiError.message);
+          // Kein Fehler werfen, Session wurde bereits gespeichert
         }
       }
 
-      // Log activity
-      await logUserActivity(userId, 'analysis_completed', { 
-        sessionId: session.id,
-        duration: summary.stats?.duration,
-        overallScore: summary.scores?.overall
-      }, req);
-
-      logger.info(`Analyse-Session ${session.id} erfolgreich gespeichert`);
-
       return sendSuccess(res, {
         sessionId: session.id,
-        summary,
-        aiFeedback,
-        message: 'Analyse erfolgreich gespeichert'
+        saved: true,
+        message: 'Session erfolgreich gespeichert',
+        aiFeedback
       });
-
-    } catch (error) {
-      logger.error('Fehler beim Speichern der Analyse-Session:', error);
-      await logError(userId, 'analysis_save_error', error, req);
       
-      return sendError(res, 500, ERROR_CODES.INTERNAL_ERROR, 
-        'Fehler beim Speichern der Analyse-Session');
+    } catch (error) {
+      // Logge den Fehler, aber gebe trotzdem 200 zurück
+      // Frontend kann mit lokalen Daten weitermachen
+      logger.error('❌ Session-Speicherung fehlgeschlagen:', error);
+      
+      return sendSuccess(res, {
+        sessionId: null,
+        saved: false,
+        message: 'Session konnte nicht gespeichert werden, Daten sind lokal verfügbar',
+        error: error.message
+      });
     }
   })
 );

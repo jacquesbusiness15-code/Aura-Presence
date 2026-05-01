@@ -1,0 +1,8 @@
+{
+    "sensitivity": 1.0,
+    "smoothing_window": 5,
+    "deadzone": 0.02,
+    "click_threshold": 0.05,
+    "auto_start": false,
+    "show_debug": true
+}

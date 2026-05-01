@@ -84,7 +84,17 @@ export class AnalysisAggregator {
   }
 
   /**
-   * Berechne durchschnittliche Scores
+   * Berechne Varianz für Stabilität
+   */
+  calculateVariance(dataArray) {
+    if (dataArray.length < 2) return 0;
+    const mean = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+    const variance = dataArray.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / dataArray.length;
+    return variance;
+  }
+
+  /**
+   * Berechne durchschnittliche Scores (STRENGER)
    */
   calculateScores() {
     const scores = {
@@ -95,43 +105,89 @@ export class AnalysisAggregator {
       overall: 0
     };
 
-    // Augenkontakt Score (0-100)
+    // Augenkontakt Score (0-100) - STRENGER
     if (this.metrics.eyeContact.length > 0) {
       const avgEyeContact = this.metrics.eyeContact.reduce((a, b) => a + b, 0) / this.metrics.eyeContact.length;
-      scores.eyeContact = Math.round(avgEyeContact * 100);
+      
+      // Strenge Bewertung mit Stufen
+      // 0.9-1.0 = 85-100
+      // 0.7-0.9 = 60-85
+      // 0.5-0.7 = 30-60
+      // <0.5 = 0-30
+      const eyeContactScore = avgEyeContact >= 0.9 ? 85 + (avgEyeContact - 0.9) * 150 :
+                              avgEyeContact >= 0.7 ? 60 + (avgEyeContact - 0.7) * 125 :
+                              avgEyeContact >= 0.5 ? 30 + (avgEyeContact - 0.5) * 150 :
+                              avgEyeContact * 60;
+      scores.eyeContact = Math.round(eyeContactScore);
+      
+      // Penalty für instabilen Blickkontakt
+      const eyeContactVariance = this.calculateVariance(this.metrics.eyeContact);
+      if (eyeContactVariance > 0.2) {
+        scores.eyeContact = Math.max(0, scores.eyeContact - 15);
+      }
     }
 
-    // Mimik Score (basierend auf Expression-Variabilität)
+    // Mimik Score - VIEL STRENGER
     if (this.metrics.facialExpressions.length > 0) {
+      // Minimum 5 verschiedene Expressions für 100%
       const uniqueExpressions = new Set(this.metrics.facialExpressions).size;
-      const expressionScore = Math.min(1, uniqueExpressions / 3); // 3 verschiedene = 100%
+      const expressionScore = Math.min(100, (uniqueExpressions / 5) * 100);
       
-      // Bonus für Lächeln
+      // Penalty für zu viel neutrale Mimik
+      const neutralCount = this.metrics.facialExpressions.filter(e => e === 'neutral').length;
+      const neutralRatio = neutralCount / this.metrics.facialExpressions.length;
+      const neutralPenalty = neutralRatio > 0.5 ? (neutralRatio - 0.5) * 60 : 0;
+      
+      // Lächeln-Bonus (reduziert)
       const smilingCount = this.metrics.facialExpressions.filter(e => e === 'smiling').length;
-      const smilingRatio = smilingCount / this.metrics.facialExpressions.length;
+      const smilingBonus = Math.min(20, (smilingCount / this.metrics.facialExpressions.length) * 40);
       
-      scores.facialExpression = Math.round((expressionScore * 0.7 + smilingRatio * 0.3) * 100);
+      scores.facialExpression = Math.max(0, Math.round(expressionScore - neutralPenalty + smilingBonus));
     }
 
-    // Gestik Score (basierend auf Bewegung und Varietät)
+    // Gestik Score - HÖHERE ANFORDERUNGEN
     if (this.metrics.handGestures.length > 0 || this.metrics.handMovement.length > 0) {
+      // Minimum 6 verschiedene Gesten für 100%
       const uniqueGestures = new Set(this.metrics.handGestures).size;
-      const gestureVariety = Math.min(1, uniqueGestures / 4); // 4 verschiedene = 100%
+      const gestureVariety = Math.min(100, (uniqueGestures / 6) * 100);
       
       const avgMovement = this.metrics.handMovement.length > 0
         ? this.metrics.handMovement.reduce((a, b) => a + b, 0) / this.metrics.handMovement.length
         : 0;
-      const movementScore = Math.min(1, avgMovement * 10); // Normalisiere
       
-      scores.gestures = Math.round((gestureVariety * 0.6 + movementScore * 0.4) * 100);
+      // Optimal: 0.05-0.15 Bewegung
+      // Zu wenig (<0.05) = Penalty, Zu viel (>0.15) = Penalty
+      const movementScore = avgMovement >= 0.05 && avgMovement <= 0.15 ? 100 :
+                            avgMovement < 0.05 ? (avgMovement / 0.05) * 60 :
+                            avgMovement > 0.15 ? Math.max(40, 100 - (avgMovement - 0.15) * 200) :
+                            60;
+      
+      scores.gestures = Math.round((gestureVariety * 0.5 + movementScore * 0.5));
     }
 
-    // Körperhaltung Score (basierend auf Aufrichtung)
+    // Körperhaltung Score - VIEL STRENGER
     if (this.metrics.posture.length > 0) {
       const avgPosture = this.metrics.posture.reduce((a, b) => a + b, 0) / this.metrics.posture.length;
-      // Idealwinkel ist 0° (aufrecht), Abweichung reduziert Score
-      const postureScore = Math.max(0, 1 - Math.abs(avgPosture) / 30);
-      scores.posture = Math.round(postureScore * 100);
+      const absAngle = Math.abs(avgPosture);
+      
+      // Strenge Bewertung:
+      // ±5° = 100%
+      // ±10° = 80%
+      // ±15° = 50%
+      // ±20° = 20%
+      // >±20° = 0-20%
+      const postureScore = absAngle <= 5 ? 100 :
+                           absAngle <= 10 ? 80 + (10 - absAngle) * 4 :
+                           absAngle <= 15 ? 50 + (15 - absAngle) * 6 :
+                           absAngle <= 20 ? 20 + (20 - absAngle) * 6 :
+                           Math.max(0, 20 - (absAngle - 20) * 2);
+      scores.posture = Math.round(postureScore);
+      
+      // Penalty für instabile Haltung
+      const postureStability = this.calculatePostureStability();
+      if (postureStability < 70) {
+        scores.posture = Math.max(0, scores.posture - (70 - postureStability) * 0.5);
+      }
     }
 
     // Overall Score

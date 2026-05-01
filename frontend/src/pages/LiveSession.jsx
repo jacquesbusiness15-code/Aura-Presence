@@ -495,10 +495,10 @@ function LiveSession() {
         koerperhaltung: Math.round(currentScores.posture || prevScores.koerperhaltung)
       }));
       
-      // Echtzeit-Feedback generieren (alle 2 Sekunden)
-      if (elapsedTime % 2 === 0) {
-        updateAIFeedback(features, currentScores);
-      }
+      // Verbessertes Echtzeit-Feedback (KONTINUIERLICH)
+      const voiceAnalysis = voiceAnalyzer.getRealtimeAnalysis();
+      const realtimeFeedback = generateRealtimeFeedback(currentScores, voiceAnalysis);
+      setAiFeedback(realtimeFeedback);
       
       // Debug Log (jede 30 Frames = ~2 Sekunden bei 15 FPS)
       if (Math.random() < 0.033) {
@@ -512,6 +512,57 @@ function LiveSession() {
     } catch (error) {
       console.error('Error handling MediaPipe results:', error);
     }
+  };
+
+  // 🎯 Generiere detailliertes Echtzeit-Feedback (NEU)
+  const generateRealtimeFeedback = (scores, voiceAnalysis) => {
+    const feedback = [];
+    
+    // Augenkontakt
+    if (scores.eyeContact < 50) {
+      feedback.push('Halte mehr Blickkontakt zur Kamera!');
+    } else if (scores.eyeContact < 70) {
+      feedback.push('Blickkontakt könnte stabiler sein');
+    }
+    
+    // Mimik
+    if (scores.facialExpression < 50) {
+      feedback.push('Zeige mehr Emotionen in deinem Gesicht');
+    } else if (scores.facialExpression < 70) {
+      feedback.push('Mehr Mimik-Variabilität wäre gut');
+    }
+    
+    // Stimme
+    if (voiceAnalysis && voiceAnalysis.speech) {
+      const wpm = voiceAnalysis.speech.wordsPerMinute;
+      const fillerWpm = parseFloat(voiceAnalysis.speech.fillerWordsPerMinute);
+      
+      if (wpm < 100 && wpm > 0) {
+        feedback.push('Sprich etwas schneller');
+      } else if (wpm > 180) {
+        feedback.push('Sprich etwas langsamer');
+      }
+      
+      if (fillerWpm > 2) {
+        feedback.push('Vermeide Füllwörter (ähm, also...)');
+      }
+    }
+    
+    // Körperhaltung
+    if (scores.posture < 60) {
+      feedback.push('Achte auf aufrechte Haltung');
+    }
+    
+    // Positive Verstärkung
+    if (scores.eyeContact >= 80) {
+      feedback.push('Exzellenter Blickkontakt!');
+    }
+    if (scores.facialExpression >= 80) {
+      feedback.push('Sehr lebendige Mimik!');
+    }
+    
+    // Max 3 Tipps gleichzeitig
+    return feedback.slice(0, 3);
   };
 
   // ✨ MediaPipe Visualisierung auf Canvas zeichnen
@@ -876,7 +927,7 @@ function LiveSession() {
     setIsRecording(false);
     setIsPaused(true);
     
-    // Stop MediaPipe
+    // 1. Cleanup - Stop MediaPipe
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
     }
@@ -897,47 +948,30 @@ function LiveSession() {
     setCameraOn(false);
     setMicrophoneOn(false);
     
-    // Finale Analyse generieren
+    // 2. Sammle finale Daten
+    const finalScores = analysisAggregator.calculateScores();
+    const voiceAnalysis = voiceAnalyzerInitialized ? voiceAnalyzer.getRealtimeAnalysis() : null;
     const mediaPipeData = analysisAggregator.exportForBackend();
-    const voiceData = voiceAnalyzerInitialized ? voiceAnalyzer.exportForBackend() : null;
+    const insights = mediaPipeData.summary?.insights || [];
     
-    // Kombiniere MediaPipe + Voice Daten
-    const analysisData = {
-      ...mediaPipeData,
-      ...voiceData,
-      summary: {
-        ...mediaPipeData.summary,
-        voiceScore: voiceData?.voice?.overall || 0
+    console.log('📊 Finale Daten:', {
+      scores: finalScores,
+      voiceAnalysis: voiceAnalysis,
+      insights: insights
+    });
+    
+    // 3. Navigiere zu Ergebnissen (nur lokale Daten, keine Speicherung)
+    navigate('/session-results', {
+      state: {
+        analysisData: {
+          scores: finalScores,
+          voiceAnalysis: voiceAnalysis,
+          insights: insights,
+          duration: elapsedTime,
+          timestamp: new Date().toISOString()
+        }
       }
-    };
-    
-    console.log('📊 Finale Analyse:', analysisData);
-    
-    // An Backend senden
-    try {
-      const response = await apiClient.post('/analyze/save', analysisData);
-      
-      console.log('✅ Analyse gespeichert:', response.data);
-      
-      // Zu Ergebnis-Seite navigieren
-      navigate('/analysis-result', { 
-        state: { 
-          sessionId: response.data.data?.sessionId,
-          analysis: analysisData.summary,
-          aiFeedback: response.data.data?.aiFeedback
-        } 
-      });
-    } catch (error) {
-      console.error('❌ Fehler beim Speichern:', error);
-      
-      // Navigiere trotzdem zur Ergebnis-Seite (mit lokalen Daten)
-      navigate('/analysis-result', { 
-        state: { 
-          analysis: analysisData.summary,
-          error: 'Analyse konnte nicht gespeichert werden'
-        } 
-      });
-    }
+    });
   };
 
   return (

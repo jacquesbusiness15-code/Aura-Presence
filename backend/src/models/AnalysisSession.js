@@ -1,8 +1,9 @@
 /**
  * Analysis Session Model
- * Verwaltet Analyse-Sessions in der Datenbank
+ * Verwaltet Analyse-Sessions in der Datenbank (PostgreSQL via Knex)
  */
 
+import { getDatabase } from '../database/dbKnex.js';
 import logger from '../utils/logger.js';
 
 /**
@@ -10,26 +11,31 @@ import logger from '../utils/logger.js';
  */
 export async function createSession(userId, metadata = {}) {
   try {
-    const db = (await import('../database/db.js')).default();
+    const db = getDatabase();
     
-    const stmt = db.prepare(`
-      INSERT INTO analysis_sessions (user_id, started_at, metadata)
-      VALUES (?, ?, ?)
-    `);
+    // Speichere ALLES in metadata JSON
+    const fullMetadata = {
+      ...metadata,
+      duration: metadata.duration || 0,
+      totalFrames: metadata.totalFrames || 0,
+      averageConfidence: metadata.averageConfidence || 0
+    };
     
-    const result = stmt.run(
-      userId,
-      Date.now(),
-      JSON.stringify(metadata)
-    );
+    const [session] = await db('analysis_sessions')
+      .insert({
+        user_id: userId,
+        started_at: Math.floor(Date.now() / 1000), // Unix timestamp in seconds
+        metadata: JSON.stringify(fullMetadata)
+      })
+      .returning('*');
     
-    logger.info(`Analysis session created: ${result.lastInsertRowid} for user ${userId}`);
+    logger.info(`Analysis session created: ${session.id} for user ${userId}`);
     
     return {
-      id: result.lastInsertRowid,
-      userId,
-      startedAt: Date.now(),
-      metadata
+      id: session.id,
+      userId: session.user_id,
+      startedAt: session.started_at,
+      metadata: typeof session.metadata === 'string' ? JSON.parse(session.metadata) : session.metadata
     };
     
   } catch (error) {
@@ -43,31 +49,40 @@ export async function createSession(userId, metadata = {}) {
  */
 export async function updateSession(sessionId, frameData) {
   try {
-    const db = (await import('../database/db.js')).default();
+    const db = getDatabase();
     
     // Hole aktuelle Session
-    const session = db.prepare('SELECT * FROM analysis_sessions WHERE id = ?').get(sessionId);
+    const session = await db('analysis_sessions')
+      .where({ id: sessionId })
+      .first();
     
     if (!session) {
       throw new Error(`Session ${sessionId} not found`);
     }
     
-    const newTotalFrames = (session.total_frames || 0) + 1;
-    const currentAvgConfidence = session.average_confidence || 0;
-    const newAvgConfidence = (currentAvgConfidence * (newTotalFrames - 1) + frameData.confidence) / newTotalFrames;
+    // Parse metadata
+    let metadata = typeof session.metadata === 'string' 
+      ? JSON.parse(session.metadata) 
+      : session.metadata || {};
     
-    const stmt = db.prepare(`
-      UPDATE analysis_sessions
-      SET total_frames = ?,
-          average_confidence = ?
-      WHERE id = ?
-    `);
+    // Füge Frame-Daten hinzu
+    if (!metadata.frames) {
+      metadata.frames = [];
+    }
+    metadata.frames.push(frameData);
     
-    stmt.run(newTotalFrames, newAvgConfidence, sessionId);
+    // Update Session
+    await db('analysis_sessions')
+      .where({ id: sessionId })
+      .update({
+        metadata: JSON.stringify(metadata)
+      });
+    
+    logger.debug(`Session ${sessionId} updated with frame data`);
     
     return {
-      totalFrames: newTotalFrames,
-      averageConfidence: newAvgConfidence
+      id: session.id,
+      metadata
     };
     
   } catch (error) {
@@ -77,54 +92,85 @@ export async function updateSession(sessionId, frameData) {
 }
 
 /**
- * Beende Session
+ * Finalisiere Session (setze ended_at)
  */
-export async function endSession(sessionId) {
+export async function finalizeSession(sessionId, finalData = {}) {
   try {
-    const db = (await import('../database/db.js')).default();
+    const db = getDatabase();
     
-    const stmt = db.prepare(`
-      UPDATE analysis_sessions
-      SET ended_at = ?
-      WHERE id = ?
-    `);
+    // Hole aktuelle Session
+    const session = await db('analysis_sessions')
+      .where({ id: sessionId })
+      .first();
     
-    stmt.run(Date.now(), sessionId);
+    if (!session) {
+      throw new Error(`Session ${sessionId} not found`);
+    }
     
-    logger.info(`Analysis session ended: ${sessionId}`);
+    // Parse existing metadata
+    let metadata = typeof session.metadata === 'string' 
+      ? JSON.parse(session.metadata) 
+      : session.metadata || {};
+    
+    // Update metadata mit finalen Daten
+    metadata = {
+      ...metadata,
+      ...finalData,
+      duration: finalData.duration || metadata.duration || 0,
+      totalFrames: finalData.totalFrames || metadata.totalFrames || 0,
+      averageConfidence: finalData.averageConfidence || metadata.averageConfidence || 0
+    };
+    
+    const [updatedSession] = await db('analysis_sessions')
+      .where({ id: sessionId })
+      .update({
+        ended_at: Math.floor(Date.now() / 1000), // Unix timestamp in seconds
+        metadata: JSON.stringify(metadata)
+      })
+      .returning('*');
+    
+    logger.info(`Session ${sessionId} finalized`);
+    
+    return updatedSession;
     
   } catch (error) {
-    logger.error('Error ending analysis session:', error);
+    logger.error('Error finalizing analysis session:', error);
     throw error;
   }
 }
 
 /**
- * Hole alle Sessions eines Users
+ * Hole User Sessions (mit Pagination)
  */
-export async function getUserSessions(userId, limit = 50) {
+export async function getUserSessions(userId, limit = 10, offset = 0) {
   try {
-    const db = (await import('../database/db.js')).default();
+    const db = getDatabase();
     
-    const stmt = db.prepare(`
-      SELECT id, started_at, ended_at, total_frames, average_confidence, metadata
-      FROM analysis_sessions
-      WHERE user_id = ?
-      ORDER BY started_at DESC
-      LIMIT ?
-    `);
+    const sessions = await db('analysis_sessions')
+      .where({ user_id: userId })
+      .orderBy('started_at', 'desc')
+      .limit(limit)
+      .offset(offset);
     
-    const sessions = stmt.all(userId, limit);
+    logger.debug(`Retrieved ${sessions.length} sessions for user ${userId}`);
     
-    return sessions.map(s => ({
-      id: s.id,
-      startedAt: s.started_at,
-      endedAt: s.ended_at,
-      totalFrames: s.total_frames,
-      averageConfidence: s.average_confidence,
-      metadata: s.metadata ? JSON.parse(s.metadata) : null,
-      duration: s.ended_at ? s.ended_at - s.started_at : null
-    }));
+    return sessions.map(session => {
+      const metadata = typeof session.metadata === 'string' 
+        ? JSON.parse(session.metadata) 
+        : session.metadata || {};
+      
+      return {
+        id: session.id,
+        userId: session.user_id,
+        startedAt: session.started_at,
+        endedAt: session.ended_at,
+        createdAt: session.started_at, // Use started_at as createdAt
+        duration: metadata.duration || 0,
+        totalFrames: metadata.totalFrames || 0,
+        averageConfidence: metadata.averageConfidence || 0,
+        metadata: metadata
+      };
+    });
     
   } catch (error) {
     logger.error('Error getting user sessions:', error);
@@ -133,29 +179,38 @@ export async function getUserSessions(userId, limit = 50) {
 }
 
 /**
- * Lösche alte Sessions (Retention-Policy)
+ * Hole einzelne Session
  */
-export async function cleanupOldSessions() {
+export async function getSession(sessionId) {
   try {
-    const db = (await import('../database/db.js')).default();
+    const db = getDatabase();
     
-    const retentionDays = parseInt(process.env.SESSION_RETENTION_DAYS || '90');
-    const cutoffDate = Date.now() - (retentionDays * 24 * 60 * 60 * 1000);
+    const session = await db('analysis_sessions')
+      .where({ id: sessionId })
+      .first();
     
-    const stmt = db.prepare(`
-      DELETE FROM analysis_sessions
-      WHERE started_at < ?
-    `);
+    if (!session) {
+      return null;
+    }
     
-    const result = stmt.run(cutoffDate);
+    const metadata = typeof session.metadata === 'string' 
+      ? JSON.parse(session.metadata) 
+      : session.metadata || {};
     
-    logger.info(`Cleaned up ${result.changes} old analysis sessions (older than ${retentionDays} days)`);
-    
-    return { deletedCount: result.changes };
+    return {
+      id: session.id,
+      userId: session.user_id,
+      startedAt: session.started_at,
+      endedAt: session.ended_at,
+      createdAt: session.started_at, // Use started_at as createdAt
+      duration: metadata.duration || 0,
+      totalFrames: metadata.totalFrames || 0,
+      averageConfidence: metadata.averageConfidence || 0,
+      metadata: metadata
+    };
     
   } catch (error) {
-    logger.error('Error cleaning up old sessions:', error);
+    logger.error('Error getting session:', error);
     throw error;
   }
 }
-

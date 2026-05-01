@@ -1,0 +1,361 @@
+/* ========== SESSION RESULTS PAGE - 1:1 NACH SCREENSHOT ========== */
+
+/* Menubar Styles importiert */
+@import '../components/Dashboard.css';
+
+.session-results-page {
+  min-height: 100vh;
+  background: #F7F8FA;
+  position: relative;
+  padding-bottom: 80px;
+}
+
+/* Account Avatar Button - fixiert oben rechts */
+.results-account-btn {
+  position: fixed;
+  top: 1rem;
+  right: 1.5rem;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #330B91;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(51, 11, 145, 0.3);
+  z-index: 200;
+  font-family: 'Roboto', sans-serif;
+}
+
+/* Content */
+.results-content {
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Header Title */
+.results-header-title {
+  font-family: 'Roboto', sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  color: #000000;
+  margin: 0 0 1.5rem 0;
+  text-align: center;
+}
+
+/* Overall Score Circle */
+.overall-score-circle {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  margin: 0 auto 2rem auto;
+}
+
+.circle-svg {
+  width: 100%;
+  height: 100%;
+  transform: scaleX(-1);
+}
+
+.circle-content {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.score-number {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 60px;
+  font-weight: 700;
+  color: #000000;
+  line-height: 1;
+  margin-bottom: 0.25rem;
+}
+
+.score-label {
+  font-family: 'Roboto', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #000000;
+}
+
+/* Sections */
+.summary-section,
+.feedback-section,
+.improve-section {
+  width: 100%;
+  margin-bottom: 2rem;
+}
+
+/* Section Title */
+.section-title {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #000000;
+  margin: 0 0 1rem 0;
+  padding-bottom: 0.5rem;
+  position: relative;
+}
+
+.section-title::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, 
+    rgba(75, 85, 99, 0) 0%, 
+    rgba(75, 85, 99, 1) 10%, 
+    rgba(75, 85, 99, 1) 90%, 
+    rgba(75, 85, 99, 0) 100%
+  );
+}
+
+/* Metrics Grid */
+.metrics-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.metric-box {
+  background: #FFFFFF;
+  border: 2px solid #000000;
+  border-radius: 16px;
+  padding: 1rem;
+}
+
+.metric-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.metric-icon {
+  width: 20px;
+  height: 20px;
+  color: #000000;
+  flex-shrink: 0;
+}
+
+.metric-label {
+  font-family: 'Roboto', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #000000;
+}
+
+.metric-bar-container {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.metric-bar-bg {
+  flex: 1;
+  height: 12px;
+  background: #BDBDBD;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.metric-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #330B91 0%, #0E7DB8 100%);
+  border-radius: 6px;
+  transition: width 0.3s ease;
+}
+
+.metric-value {
+  font-family: 'Roboto', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #000000;
+  min-width: 40px;
+  text-align: right;
+}
+
+/* Feedback Section */
+.feedback-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.feedback-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+}
+
+.feedback-label {
+  font-family: 'Roboto', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #000000;
+}
+
+.feedback-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.feedback-icon.success {
+  background: #007A5A;
+}
+
+.feedback-icon.error {
+  background: #C23B3B;
+}
+
+.feedback-tip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: #FFFFFF;
+  border: 1px solid #E0E0E0;
+  border-radius: 8px;
+  margin-top: 1rem;
+}
+
+.tip-icon {
+  flex-shrink: 0;
+  color: #E08A00;
+}
+
+.tip-text {
+  font-family: 'Roboto', sans-serif;
+  font-size: 12px;
+  color: #000000;
+  line-height: 1.4;
+}
+
+/* Improve Section */
+.improve-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.improve-list li {
+  font-family: 'Roboto', sans-serif;
+  font-size: 15px;
+  color: #000000;
+  padding-left: 1.5rem;
+  position: relative;
+  line-height: 1.5;
+}
+
+.improve-list li::before {
+  content: '•';
+  position: absolute;
+  left: 0.5rem;
+  color: #000000;
+  font-weight: 700;
+  font-size: 20px;
+}
+
+/* Action Buttons */
+.results-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  width: 100%;
+  margin-top: 2rem;
+  padding: 0 1.5rem;
+}
+
+.action-btn {
+  flex: 1;
+  padding: 1rem 1.5rem;
+  border-radius: 32px;
+  font-family: 'Roboto', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+}
+
+.action-btn.primary {
+  background: #330B91;
+  color: #FFFFFF;
+}
+
+.action-btn.primary:hover {
+  opacity: 0.9;
+}
+
+.action-btn.secondary {
+  background: #FFFFFF;
+  color: #000000;
+  border: 2px solid #000000;
+}
+
+.action-btn.secondary:hover {
+  background: #F7F8FA;
+}
+
+@media (max-width: 768px) {
+  .results-content {
+    padding: 1.5rem 1rem;
+  }
+  
+  .overall-score-circle {
+    width: 180px;
+    height: 180px;
+  }
+  
+  .score-number {
+    font-size: 50px;
+  }
+  
+  .score-label {
+    font-size: 16px;
+  }
+  
+  .section-title {
+    font-size: 18px;
+  }
+  
+  .metric-label {
+    font-size: 14px;
+  }
+  
+  .metric-value {
+    font-size: 14px;
+  }
+  
+  .results-actions {
+    flex-direction: column;
+    padding: 0 1rem;
+  }
+  
+  .action-btn {
+    width: 100%;
+  }
+}

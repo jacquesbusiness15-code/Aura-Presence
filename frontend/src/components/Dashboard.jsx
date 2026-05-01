@@ -5,25 +5,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getSubscriptionStatus } from '../services/apiService';
+import apiClient from '../services/apiService';
 import './Dashboard.css';
 
 function Dashboard({ user, onLogout }) {
   const [subscription, setSubscription] = useState(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
-
-  // Mock Session Data
-  const lastSession = {
-    date: '01.01.2026',
-    type: 'Pitch',
-    metrics: {
-      augenkontakt: 100,
-      inhalt: 100,
-      gestik: 100,
-      stimme: 100,
-      mimik: 100
-    }
-  };
 
   const weekData = [
     { day: 'Mon', value: 29 },
@@ -46,7 +34,7 @@ function Dashboard({ user, onLogout }) {
   useEffect(() => {
     loadSubscriptionStatus();
   }, []);
-
+  
   const loadSubscriptionStatus = async () => {
     try {
       const status = await getSubscriptionStatus();
@@ -89,55 +77,14 @@ function Dashboard({ user, onLogout }) {
           </button>
         </div>
 
-        {/* Sessions Section - VON NULL NEU */}
+        {/* Sessions Section */}
         <section className="dashboard-section">
           <h2 className="section-title">Sessions</h2>
           
           <div className="session-card-new">
-            {/* Zeile 1: Info + Thumbnail */}
-            <div className="session-row-1">
-              <div className="session-text">
-                <div className="session-title-new">Letzte Sitzung</div>
-                <div className="session-date-new">01.01.2026</div>
-                <div className="session-type-new">Pitch</div>
-              </div>
-              <div className="session-thumb"></div>
-            </div>
-
-            {/* Zeile 2: Metriken */}
-            <div className="session-row-2">
-              <div className="session-col-1">
-                <div className="session-metric">
-                  <span>Augenkontakt:</span>
-                  <span className="session-val">100</span>
-                </div>
-                <div className="session-metric">
-                  <span>Gestik:</span>
-                  <span className="session-val">100</span>
-                </div>
-                <div className="session-metric">
-                  <span>Mimik:</span>
-                  <span className="session-val">100</span>
-                </div>
-              </div>
-              <div className="session-col-2">
-                <div className="session-metric">
-                  <span>Inhalt:</span>
-                  <span className="session-val">100</span>
-                </div>
-                <div className="session-metric">
-                  <span>Stimme:</span>
-                  <span className="session-val">100</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Zeile 3: Details Link */}
-            <div className="session-row-3">
-              <button className="session-details" onClick={() => navigate('/sessions')}>
-                Details ansehen
-              </button>
-            </div>
+            <p style={{ textAlign: 'center', padding: '2rem', color: '#4B5563' }}>
+              Aufnahmen werden nicht gespeichert. Analyseergebnisse sind nur während der Session verfügbar.
+            </p>
           </div>
         </section>
 

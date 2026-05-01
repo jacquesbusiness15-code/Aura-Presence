@@ -54,6 +54,27 @@ tmp/
 temp/
 *.tmp
 
+# Archives / backups
+*.zip
+
+# Cursor
+.cursor/worktrees.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+*/venv/
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# ML model artifacts
+*.pkl
+*.h5
+*.onnx
+
 
 
 

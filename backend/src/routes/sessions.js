@@ -4,9 +4,10 @@
 
 import express from 'express';
 import { authenticateToken } from '../middleware/auth.js';
-import { getUserSessions } from '../models/AnalysisSession.js';
+import { getUserSessions, getSession } from '../models/AnalysisSession.js';
 import logger from '../utils/logger.js';
-import { sendSuccess, asyncHandler } from '../utils/responseHelpers.js';
+import { sendSuccess, sendError, asyncHandler } from '../utils/responseHelpers.js';
+import { ERROR_CODES } from '../schemas/apiSchemas.js';
 
 const router = express.Router();
 
@@ -58,6 +59,28 @@ router.get('/stats', authenticateToken, asyncHandler(async (req, res) => {
     averageConfidence: avgConfidence,
     averageSessionDuration: Math.round(avgSessionDuration),
   });
+}));
+
+/**
+ * GET /api/sessions/:id
+ * Hole einzelne Session
+ */
+router.get('/:id', authenticateToken, asyncHandler(async (req, res) => {
+  const sessionId = parseInt(req.params.id);
+  const userId = req.user.id;
+  
+  const session = await getSession(sessionId);
+  
+  if (!session) {
+    return sendError(res, 404, ERROR_CODES.NOT_FOUND, 'Session nicht gefunden');
+  }
+  
+  // Prüfe, ob Session dem User gehört
+  if (session.userId !== userId) {
+    return sendError(res, 403, ERROR_CODES.FORBIDDEN, 'Zugriff verweigert');
+  }
+  
+  return sendSuccess(res, session);
 }));
 
 export default router;

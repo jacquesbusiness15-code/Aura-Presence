@@ -1,0 +1,179 @@
+================================================================================
+MEDIAPIPE HAND LANDMARKS - VISUELLE REFERENZ
+================================================================================
+
+Dieses Diagramm zeigt alle 21 Landmark-Punkte und ihre Verbindungen.
+
+                   18(PIP) -- 19(DIP) -- 20(TIP)  [PINKY]
+                  /
+        17(MCP)--
+                \
+                   14(PIP) -- 15(DIP) -- 16(TIP)  [RING]
+                  /
+        13(MCP)--
+                \
+                   10(PIP) -- 11(DIP) -- 12(TIP)  [MIDDLE]
+                  /
+         9(MCP)--
+                \
+                   6(PIP) -- 7(DIP) -- 8(TIP)     [INDEX]
+                  /
+         5(MCP)--
+                \
+         0(WRIST)-- 2(MCP) -- 3(IP) -- 4(TIP)     [THUMB]
+                  \
+                   1(CMC)
+
+================================================================================
+LEGENDE
+================================================================================
+
+Punkte (Landmarks):
+  WRIST (0)     = Handgelenk
+  THUMB_CMC (1) = Daumen-Basis
+  THUMB_MCP (2) = Daumen-Mittelgelenk
+  THUMB_IP (3)  = Daumen-Zwischengelenk
+  THUMB_TIP (4) = Daumen-Spitze
+  
+  INDEX_MCP (5)  = Zeigefinger-Basis
+  INDEX_PIP (6)  = Zeigefinger-Mittelgelenk
+  INDEX_DIP (7)  = Zeigefinger-Endgelenk
+  INDEX_TIP (8)  = Zeigefinger-Spitze
+  
+  MIDDLE_MCP (9)  = Mittelfinger-Basis
+  MIDDLE_PIP (10) = Mittelfinger-Mittelgelenk
+  MIDDLE_DIP (11) = Mittelfinger-Endgelenk
+  MIDDLE_TIP (12) = Mittelfinger-Spitze
+  
+  RING_MCP (13)  = Ringfinger-Basis
+  RING_PIP (14)  = Ringfinger-Mittelgelenk
+  RING_DIP (15)  = Ringfinger-Endgelenk
+  RING_TIP (16)  = Ringfinger-Spitze
+  
+  PINKY_MCP (17) = Kleiner Finger-Basis
+  PINKY_PIP (18) = Kleiner Finger-Mittelgelenk
+  PINKY_DIP (19) = Kleiner Finger-Endgelenk
+  PINKY_TIP (20) = Kleiner Finger-Spitze
+
+Verbindungen (Striche):
+  -- = Verbindung zwischen zwei Punkten
+  /  = Verbindung zur Handfläche
+  \  = Verbindung vom Handgelenk
+
+================================================================================
+DETAILLIERTE ANSICHT: ZEIGEFINGER
+================================================================================
+
+        5(MCP) -- 6(PIP) -- 7(DIP) -- 8(TIP)
+        |        |         |         |
+        |        |         |         |
+     BASIS    MITTEL    SPITZEN    SPITZE
+   SEGMENT   SEGMENT   SEGMENT
+
+Verbindungen:
+  WRIST (0) -- INDEX_MCP (5)          [Handgelenk zu Basis]
+  INDEX_MCP (5) -- INDEX_PIP (6)    [Basis-Segment]
+  INDEX_PIP (6) -- INDEX_DIP (7)    [Mittel-Segment]
+  INDEX_DIP (7) -- INDEX_TIP (8)    [Spitzen-Segment]
+
+================================================================================
+DETAILLIERTE ANSICHT: DAUMEN
+================================================================================
+
+  0(WRIST) -- 1(CMC) -- 2(MCP) -- 3(IP) -- 4(TIP)
+             |         |         |         |
+             |         |         |         |
+          BASIS     MITTEL    SPITZEN    SPITZE
+        SEGMENT   SEGMENT   SEGMENT
+
+Verbindungen:
+  WRIST (0) -- THUMB_CMC (1)         [Handgelenk zu Daumen-Basis]
+  THUMB_CMC (1) -- THUMB_MCP (2)     [Basis-Segment]
+  THUMB_MCP (2) -- THUMB_IP (3)      [Mittel-Segment]
+  THUMB_IP (3) -- THUMB_TIP (4)      [Spitzen-Segment]
+
+================================================================================
+HANDFLÄCHE-VERBINDUNGEN
+================================================================================
+
+Die MCP-Punkte der Finger sind untereinander verbunden:
+
+  5(INDEX_MCP) -- 9(MIDDLE_MCP) -- 13(RING_MCP) -- 17(PINKY_MCP)
+  
+Diese Verbindungen zeigen die Handfläche-Struktur.
+
+================================================================================
+GESTEN-VISUALISIERUNG
+================================================================================
+
+GESTRECKTER FINGER:
+        5(MCP) -------- 6(PIP) -------- 7(DIP) -------- 8(TIP)
+        |              |              |              |
+        |              |              |              |
+     BASIS         MITTEL         SPITZEN         SPITZE
+   SEGMENT       SEGMENT         SEGMENT
+   (lang)        (lang)          (lang)
+
+GEKRÜMMTER FINGER (halb):
+        5(MCP) --- 6(PIP) --- 7(DIP) --- 8(TIP)
+        |         |         |         |
+        |         |         |         |
+     BASIS     MITTEL    SPITZEN    SPITZE
+   SEGMENT   SEGMENT   SEGMENT
+   (mittel)   (mittel)   (mittel)
+
+VOLLSTÄNDIG GEKRÜMMT (Faust):
+        5(MCP) - 6(PIP) - 7(DIP) - 8(TIP)
+        |       |       |       |
+        |       |       |       |
+     BASIS   MITTEL  SPITZEN  SPITZE
+   SEGMENT  SEGMENT  SEGMENT
+   (kurz)   (kurz)   (kurz)
+
+================================================================================
+WINKEL-BESCHREIBUNGEN
+================================================================================
+
+Winkel zwischen drei Punkten:
+
+GESTRECKT (großer Winkel):
+        A(PIP) -------- B(DIP) -------- C(TIP)
+                        |
+                        |
+                    Winkel ≈ 180°
+
+GEKRÜMMT (kleiner Winkel):
+        A(PIP) --- B(DIP) --- C(TIP)
+                   |
+                   |
+               Winkel ≈ 90° oder weniger
+
+Beispiel für Zeigefinger:
+  Winkel bei INDEX_PIP (6) - INDEX_DIP (7) - INDEX_TIP (8)
+  - Gestreckt: Winkel > 150°
+  - Halb gekrümmt: Winkel 90° - 150°
+  - Vollständig gekrümmt: Winkel < 90°
+
+================================================================================
+ABSTÄNDE ZWISCHEN PUNKTEN
+================================================================================
+
+GESTRECKTER FINGER:
+  INDEX_TIP (8) ist WEIT von INDEX_MCP (5) entfernt
+  Abstand: groß (normalisiert durch Handgröße)
+
+GEKRÜMMTER FINGER:
+  INDEX_TIP (8) ist NÄHER zu INDEX_MCP (5)
+  Abstand: klein (normalisiert durch Handgröße)
+
+FAUST:
+  Alle TIP-Punkte sind SEHR NAHE bei ihren MCP-Punkten
+  Abstand: sehr klein
+
+================================================================================
+ENDE DER VISUELLEN REFERENZ
+================================================================================
+
+
+
+

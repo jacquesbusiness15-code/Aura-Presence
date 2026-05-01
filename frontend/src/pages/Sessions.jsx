@@ -55,7 +55,12 @@ function Sessions({ user }) {
         {/* Session Cards */}
         <div className="sessions-list-new">
           {sessions.map((session) => (
-            <div key={session.id} className="session-card-new">
+            <div 
+              key={session.id} 
+              className="session-card-new"
+              onClick={() => navigate(`/session-results/${session.id}`)}
+              style={{ cursor: 'pointer' }}
+            >
               {/* Zeile 1: Info + Thumbnail */}
               <div className="session-row-1">
                 <div className="session-text">
@@ -98,7 +103,10 @@ function Sessions({ user }) {
               <div className="session-row-3">
                 <button 
                   className="session-details" 
-                  onClick={() => navigate(`/session/${session.id}`)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/session-results/${session.id}`);
+                  }}
                 >
                   {t('history.viewDetails')}
                 </button>

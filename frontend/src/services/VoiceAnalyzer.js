@@ -36,21 +36,24 @@ class VoiceAnalyzer {
       transcripts: []        // Vollständige Transkripte
     };
     
-    // Thresholds
-    this.pauseThreshold = 0.01;  // RMS < 0.01 = Pause
-    this.minPauseLength = 0.5;   // Min. 0.5 Sekunden für Pause
+    // Thresholds (VERSCHÄRFT)
+    this.pauseThreshold = 0.02;  // ALT: 0.01, NEU: 0.02 (strengere Pause-Erkennung)
+    this.minPauseLength = 0.3;   // ALT: 0.5, NEU: 0.3 (kürzere Pausen zählen)
+    this.optimalWPM = { min: 120, max: 160 };  // NEU: Optimaler Bereich
+    this.maxAcceptableFillerWords = 2;  // NEU: Max pro Minute
     
     // Aktuelle Pause
     this.currentPauseStart = null;
     
-    // Füllwörter-Liste (Deutsch)
+    // Füllwörter-Liste (Deutsch) - ERWEITERT
     this.fillerWordList = [
-      'ähm', 'ehm', 'öhm',
-      'also', 'halt', 'quasi',
-      'sozusagen', 'irgendwie',
-      'gewissermaßen', 'im prinzip',
-      'praktisch', 'theoretisch',
-      'einfach', 'genau', 'eben'
+      'ähm', 'ehm', 'öhm', 'uhm',
+      'also', 'halt', 'quasi', 'irgendwie',
+      'sozusagen', 'gewissermaßen',
+      'im prinzip', 'praktisch', 'theoretisch',
+      'einfach', 'genau', 'eben',
+      'eigentlich', 'ja', 'naja', 'ne',  // NEU
+      'halt so', 'im grunde'  // NEU: Kombinationen
     ];
   }
 
@@ -361,7 +364,7 @@ class VoiceAnalyzer {
         fillerWordsPerMinute: fillerWordsPerMinute.toFixed(1),
         fillerWordCount: this.features.fillerWords.length,
         totalWords: this.features.words.length,
-        score: this.calculateSpeechScore(wordsPerMinute, fillerWordsPerMinute)
+        score: this.calculateStricterSpeechScore(wordsPerMinute, fillerWordsPerMinute)
       },
       pauses: pauseStats,
       overall: speechFlowScore
@@ -399,6 +402,35 @@ class VoiceAnalyzer {
     
     const sum = dataArray.reduce((acc, item) => acc + item.value, 0);
     return sum / dataArray.length;
+  }
+
+  /**
+   * Berechne strengeren Speech Score (NEU)
+   */
+  calculateStricterSpeechScore(wordsPerMinute, fillerWordsPerMinute) {
+    let score = 100;
+    
+    // WPM Penalty (strenger)
+    if (wordsPerMinute < this.optimalWPM.min) {
+      // Zu langsam: Linear bis 50% bei 80 WPM
+      score -= Math.min(50, (this.optimalWPM.min - wordsPerMinute) * 1.25);
+    } else if (wordsPerMinute > this.optimalWPM.max) {
+      // Zu schnell: Linear bis 40% bei 200 WPM
+      score -= Math.min(40, (wordsPerMinute - this.optimalWPM.max) * 1.0);
+    }
+    
+    // Füllwörter Penalty (viel strenger)
+    if (fillerWordsPerMinute > this.maxAcceptableFillerWords) {
+      // Jedes Füllwort über Limit = -15 Punkte
+      score -= (fillerWordsPerMinute - this.maxAcceptableFillerWords) * 15;
+    }
+    
+    // Zu wenig gesprochen = Penalty
+    if (wordsPerMinute < 40) {
+      score = Math.min(score, 30);
+    }
+    
+    return Math.max(0, Math.round(score));
   }
 
   /**

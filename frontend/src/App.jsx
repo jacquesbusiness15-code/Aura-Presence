@@ -22,8 +22,7 @@ import Onboarding from './pages/Onboarding';
 import SessionPrepare from './pages/SessionPrepare';
 import LiveSession from './pages/LiveSession';
 import AnalysisResult from './pages/AnalysisResult';
-import Sessions from './pages/Sessions';
-import SessionDetail from './pages/SessionDetail';
+import SessionResults from './pages/SessionResults';
 import Insights from './pages/Insights';
 import Courses from './pages/Courses';
 import Account from './pages/Account';
@@ -132,15 +131,9 @@ function App() {
               path="/analysis-result" 
               element={user ? <AnalysisResult user={user} /> : <Navigate to="/login" />} 
             />
-            
-            {/* Sessions & History */}
             <Route 
-              path="/sessions" 
-              element={user ? <Sessions user={user} /> : <Navigate to="/login" />} 
-            />
-            <Route 
-              path="/session/:id" 
-              element={user ? <SessionDetail /> : <Navigate to="/login" />} 
+              path="/session-results" 
+              element={user ? <SessionResults user={user} /> : <Navigate to="/login" />} 
             />
             
             {/* Insights */}

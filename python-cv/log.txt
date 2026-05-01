@@ -1,0 +1,66 @@
+================================================================================
+Aura Presence - Gesture Recognition Engine (NEW ARCHITECTURE)
+================================================================================
+
+Controls:
+  Index+Middle extended -> Cursor movement (palm-center based)
+  Index curl -> Left click
+  Middle curl -> Right click
+  Thumb+Index+Middle + hand up/down -> Scroll
+  Fist -> Ignored (no input)
+  'D' key -> Toggle DRY_RUN mode
+  'Q' key -> Quit
+
+================================================================================
+
+[Config] Loaded from config.json
+
+============================================================
+Current Configuration
+============================================================
+
+Core:
+  dry_run: True
+
+Cursor Movement:
+  sensitivity_x: 6000
+  sensitivity_y: 6000
+  smoothing_alpha: 0.2
+  hand_move_deadzone: 0.005
+
+Finger Detection:
+  R_ext_threshold: 0.65
+  R_curl_threshold: 0.4
+  angle_ext_threshold: 130.0
+  angle_curl_threshold: 80.0
+
+Clicks:
+  clickDebounceMs: 150
+  clickHoldForDragMs: 500
+
+Scroll:
+  scroll_threshold: 0.02
+  scroll_gain: 1000
+
+WebSocket:
+  websocket_port: 8765
+  websocket_broadcast_hz: 10
+
+Calibration:
+  calibration_frames: 60
+
+MediaPipe:
+  mediapipe_confidence: 0.5
+  mediapipe_num_hands: 1
+
+Display:
+  show_debug_overlay: True
+  show_fps: True
+  camera_width: 640
+  camera_height: 480
+
+============================================================
+
+[ERROR] Invalid configuration:
+  - Sensitivity X must be between 100 and 5000 (got 6000)
+  - Sensitivity Y must be between 100 and 5000 (got 6000)
